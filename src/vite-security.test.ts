@@ -138,6 +138,8 @@ test("restricted Vite serves the dashboard and proxies same-origin history", asy
   });
   const target = await backend.listen({ host: "127.0.0.1", port: 0 });
   const config = dashboardConfig("sneaker-search.sqlite");
+  const proxyPattern = Object.keys(config.server?.proxy ?? {})[0];
+  assert.ok(proxyPattern);
   const server = await createServer({
     ...config,
     configFile: false,
@@ -146,7 +148,7 @@ test("restricted Vite serves the dashboard and proxies same-origin history", asy
       port: 0,
       strictPort: false,
       hmr: false,
-      proxy: { "/api": { target, changeOrigin: false } },
+      proxy: { [proxyPattern]: { target, changeOrigin: false } },
     },
   });
   try {
@@ -156,6 +158,9 @@ test("restricted Vite serves the dashboard and proxies same-origin history", asy
       throw new Error("No test server address");
     const origin = `http://127.0.0.1:${address.port}`;
     assert.equal((await fetch(`${origin}/main.tsx`)).status, 200);
+    const apiModule = await fetch(`${origin}/api.ts`);
+    assert.equal(apiModule.status, 200);
+    assert.match(await apiModule.text(), /startSearch/);
     const response = await fetch(`${origin}/api/searches`, {
       headers: { origin },
     });

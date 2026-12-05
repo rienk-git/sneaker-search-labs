@@ -79,3 +79,7 @@ Added a planned independent QA, architecture and security review milestone and m
 ## Independent specialist review milestone
 
 Used separate QA, architecture and security review agents for bounded read-only reviews of the existing app. QA identified stale selected history and missing check-history guidance on a dropped stream; security identified Vite database exposure and a retailer-label/link mismatch; architecture identified provider coupling in the stored result type. The orchestrator fixed the QA issues and Vite exposure, added destination-host transparency and tests, and recorded the architecture trade-off for owner review. Security performed focused follow-ups after the material fix. All 22 offline tests passed, including synthetic Vite file-access and proxy tests; TypeScript, formatting and frontend build checks passed. See [the review report](reviews/2026-12-06-independent-review.md) for evidence and limitations. No live paid search or browser rendering test was run. Active elapsed time and token cost: unknown.
+
+## Dashboard module proxy fix
+
+Fixed the Vite API proxy matching `/api.ts` after the dashboard root moved. The proxy now targets API routes without intercepting the frontend module. Added a regression to the Vite/backend integration test; all 22 offline tests and TypeScript checking passed. No live paid search was run. No specialist agents were used. Active elapsed time: unknown.
