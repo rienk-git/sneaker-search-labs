@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 1. A React and TypeScript dashboard collects search criteria, including user-added shops and an optional checkbox to look for shops that ship to the selected country, starts a search and displays progress, offers and previous searches. Unknown shipping eligibility remains visible as unconfirmed.
-2. A local TypeScript backend starts an AI search with an appropriate web-search tool. It holds the API key server-side and communicates observable progress with server-sent events (SSE).
+2. A local Fastify and TypeScript backend starts an AI search with an appropriate web-search tool. It holds the API key server-side and communicates observable progress with server-sent events (SSE).
 3. The agent returns a structured offer response. The backend validates its shape and preserves source links, price and currency when available, size availability, evidence or uncertainty, and when information was checked. The exact contract remains to be designed.
 4. SQLite persists search requests, status and results. A narrow persistence facade exposes application operations such as saving and listing searches; SQLite-specific code stays behind that boundary so another storage implementation can be introduced later.
 5. A fixed local development identity scopes saved searches. An identity boundary should permit a future OIDC implementation without making the development identity a claim of real authentication.
@@ -32,8 +32,8 @@ Progress events describe events the application can actually observe; they must 
 
 - The search tool and model, their cost and the evidence they can return; verify that they can find relevant offers and support claims about size and prices.
 - The precise result schema, including unknown values, timestamps and treatment of sale claims and shipping.
-- SQLite and HTTP libraries, runtime tooling, schema migrations and how the persistence facade is tested.
-- Search lifecycle, error reporting, SSE event details and behavior on disconnection or restart.
+- SQLite persistence details, runtime tooling and schema migrations. The backend uses Fastify and its SSE plugin.
+- The initial backend streams start and completion or failure on a POST response and continues if the client disconnects. A persisted running search not active in this process is reported as unknown rather than incorrectly shown as active; its database record is not automatically changed. Reconnect behavior remains open.
 - Initial target market, supported size systems and the definition of a sale offer.
 - Future OIDC provider selection, real session management, account linking and whether any provider tokens need to be retained. No real login is part of the initial local identity.
 
