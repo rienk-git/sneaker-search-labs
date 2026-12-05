@@ -20,7 +20,7 @@ flowchart LR
     Agent -->|Structured offers and sources| API
 ```
 
-1. A React and TypeScript dashboard collects search criteria, starts a search and displays progress, offers and previous searches.
+1. A React and TypeScript dashboard collects search criteria, including user-added shops and an optional checkbox to look for shops that ship to the selected country, starts a search and displays progress, offers and previous searches. Unknown shipping eligibility remains visible as unconfirmed.
 2. A local TypeScript backend starts an AI search with an appropriate web-search tool. It holds the API key server-side and communicates observable progress with server-sent events (SSE).
 3. The agent returns a structured offer response. The backend validates its shape and preserves source links, price and currency when available, size availability, evidence or uncertainty, and when information was checked. The exact contract remains to be designed.
 4. SQLite persists search requests, status and results. A narrow persistence facade exposes application operations such as saving and listing searches; SQLite-specific code stays behind that boundary so another storage implementation can be introduced later.
