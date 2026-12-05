@@ -1,8 +1,10 @@
 # Sneaker Search Labs
 
-An exploratory project for an agent-assisted dashboard comparing Adidas Superstar and Gazelle offers by variable shoe size. The first version, data sources, target market and architecture are yet to be defined.
+An exploratory local showcase for an AI-assisted dashboard that finds Adidas Superstar and Gazelle sale offers by shoe size. The initial design uses React and TypeScript, a local TypeScript backend, SSE for progress, and SQLite for search history.
 
 Project conventions are in [AGENTS.md](AGENTS.md); the specialist setup is described in [docs/agent-workflow.md](docs/agent-workflow.md). See the [roadmap](docs/roadmap.md) and [development log](docs/development-log.md) for current status.
+
+See the [architecture](docs/architecture.md), [security](docs/security.md) and [decision records](docs/adr/README.md) for the agreed direction and open decisions. Implementation has not started.
 
 ## Development tools
 

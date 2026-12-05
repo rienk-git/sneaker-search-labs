@@ -1,5 +1,6 @@
 # Repository instructions
 
+- Before relevant implementation work, read `docs/architecture.md` and `docs/security.md`, and follow applicable accepted decisions in `docs/adr/`. Consult `docs/roadmap.md` for the current plan; respect open decisions and do not treat proposals as accepted decisions.
 - The human owner controls product scope, material architecture decisions, review and publication. Preserve existing work; do not commit, push, deploy, publish, provision accounts or use credentials without authorization.
 - Write project-authored engineering artifacts and project-work communications in English. Preserve external evidence quotations in their original language.
 - Prefer the simplest clear solution that meets current requirements. Avoid speculative features, unnecessary abstractions and edge-case machinery; retain necessary security, correctness and recovery behavior.
