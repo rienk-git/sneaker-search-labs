@@ -59,3 +59,19 @@ Moved recent searches beneath the search form into an independently scrollable l
 ## GitHub Actions
 
 Added a CI workflow for dependency installation, formatting, TypeScript checking, offline tests and the frontend build on pushes and pull requests. GitHub-hosted execution remains unverified until the workflow is pushed. No specialist agents were used. Active elapsed time: unknown.
+
+## Showcase documentation and reflection
+
+Recorded the current scope, observations from the search experiments, limitations and open questions in the showcase reflection. The owner reported that the dashboard works and GitHub Actions passes; no independent GitHub run or fresh live search was inspected during this documentation step. No specialist agents were used. Active elapsed time: unknown.
+
+## Reflection focus
+
+Reframed the showcase reflection around human direction, AI recommendations and the distinction between configured specialists and agents actually used. Recorded the owner’s preference to treat sneaker-search tuning and token use as secondary to learning about multi-agent development. No specialist agents were used. Active elapsed time: unknown.
+
+## Proposed milestone workflow
+
+Added the retrospective conclusion and a proposed milestone-based division of labour, including a bounded QA and security review as a possible first experiment. No specialist agents were used. Active elapsed time: unknown.
+
+## Milestone review rules
+
+Added a planned independent QA, architecture and security review milestone and made specialist expectations explicit for implementation milestones, with a default of one review pass and focused follow-up only when justified. No specialist agents were used in this documentation change. Active elapsed time: unknown.
