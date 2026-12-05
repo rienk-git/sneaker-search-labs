@@ -4,7 +4,7 @@ An exploratory local showcase for an AI-assisted dashboard that finds Adidas Sup
 
 Project conventions are in [AGENTS.md](AGENTS.md); the specialist setup is described in [docs/agent-workflow.md](docs/agent-workflow.md). See the [roadmap](docs/roadmap.md) and [development log](docs/development-log.md) for current status.
 
-See the [architecture](docs/architecture.md), [security](docs/security.md) and [decision records](docs/adr/README.md) for the agreed direction and open decisions. A local React dashboard and CLI search proof of concept are available.
+See the [architecture](docs/architecture.md), [security](docs/security.md), [showcase reflection](docs/showcase-reflection.md) and [decision records](docs/adr/README.md) for the design, observations and open decisions. A local React dashboard and CLI search proof of concept are available.
 
 ## Development tools
 
@@ -18,7 +18,7 @@ The first slice is a local CLI that uses the OpenAI Responses API and web search
 2. Run `npm ci`, copy `.env.example` to `.env`, and set `OPENAI_API_KEY` in `.env`.
 3. Run `npm run search -- Gazelle "EU 42" Netherlands` (or use `Superstar`). The default is `gpt-5.4-mini` with low reasoning effort. Set `OPENAI_MODEL` in `.env` to use another compatible model; the legacy GPT-4.1 models do not receive a reasoning setting.
 
-Run `npm run check` for TypeScript checking and `npm test` for offline validation tests. The response includes token usage and the number of web-search calls; these are not a calculated bill. The list and count of shops checked are reported by the model, may be incomplete or incorrect, and do not prove that retailer sites were visited. Shipping costs and size availability remain source-dependent claims; confirm them before purchasing. The React dashboard, SSE and persistence are planned separately.
+Run `npm run check` for TypeScript checking and `npm test` for offline validation tests. The response includes token usage and the number of web-search calls; these are not a calculated bill. The list and count of shops checked are reported by the model, may be incomplete or incorrect, and do not prove that retailer sites were visited. Shipping costs and size availability remain source-dependent claims; confirm them before purchasing. The same search flow is also available through the local dashboard and backend.
 
 To prioritize shops and look for delivery to the destination, repeat `--shop` and add `--ships-to-country`:
 
