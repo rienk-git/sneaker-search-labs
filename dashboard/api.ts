@@ -26,14 +26,21 @@ export async function startSearch(
   criteria: SearchRequest,
   onEvent: (event: SearchEvent) => void,
 ): Promise<void> {
-  const response = await fetch("/api/searches", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "text/event-stream",
-    },
-    body: JSON.stringify(criteria),
-  });
+  let response: Response;
+  try {
+    response = await fetch("/api/searches", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+      },
+      body: JSON.stringify(criteria),
+    });
+  } catch {
+    throw new Error(
+      "Could not connect to the search. Check history before retrying; the search may have started.",
+    );
+  }
   if (!response.ok || !response.body)
     throw new Error(
       "Could not start the search. Check that the backend is running and try again.",
@@ -94,12 +101,18 @@ export async function startSearch(
   });
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parser.feed(decoder.decode(value, { stream: true }));
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parser.feed(decoder.decode(value, { stream: true }));
+    }
+    parser.feed(decoder.decode());
+  } catch {
+    throw new Error(
+      "The search connection was interrupted. Check history before retrying; the search may still be running.",
+    );
   }
-  parser.feed(decoder.decode());
   if (!finished)
     throw new Error(
       "The connection ended before the search finished. Check history before retrying; the search may still be running.",

@@ -28,3 +28,18 @@ test("stores search history per user and rejects cross-user updates", () => {
     store.close();
   }
 });
+
+test("new database files are private to the local user", async () => {
+  const { mkdtemp, stat, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const root = await mkdtemp(join(tmpdir(), "sneaker-db-test-"));
+  const path = join(root, "history.sqlite");
+  const store = new SQLiteSearchStore(path);
+  try {
+    assert.equal((await stat(path)).mode & 0o077, 0);
+  } finally {
+    store.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
