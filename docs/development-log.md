@@ -75,3 +75,7 @@ Added the retrospective conclusion and a proposed milestone-based division of la
 ## Milestone review rules
 
 Added a planned independent QA, architecture and security review milestone and made specialist expectations explicit for implementation milestones, with a default of one review pass and focused follow-up only when justified. No specialist agents were used in this documentation change. Active elapsed time: unknown.
+
+## Independent specialist review milestone
+
+Used separate QA, architecture and security review agents for bounded read-only reviews of the existing app. QA identified stale selected history and missing check-history guidance on a dropped stream; security identified Vite database exposure and a retailer-label/link mismatch; architecture identified provider coupling in the stored result type. The orchestrator fixed the QA issues and Vite exposure, added destination-host transparency and tests, and recorded the architecture trade-off for owner review. Security performed focused follow-ups after the material fix. All 22 offline tests passed, including synthetic Vite file-access and proxy tests; TypeScript, formatting and frontend build checks passed. See [the review report](reviews/2026-12-06-independent-review.md) for evidence and limitations. No live paid search or browser rendering test was run. Active elapsed time and token cost: unknown.

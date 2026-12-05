@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { closeSync, openSync } from "node:fs";
 import type { SearchRequest, searchOffers } from "./search.js";
 
 export type SearchResult = Awaited<ReturnType<typeof searchOffers>>;
@@ -23,6 +24,13 @@ export interface SearchStore {
 export class SQLiteSearchStore implements SearchStore {
   private db: DatabaseSync;
   constructor(path: string) {
+    if (path !== ":memory:") {
+      try {
+        closeSync(openSync(path, "wx", 0o600));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
+    }
     this.db = new DatabaseSync(path);
     this.db.exec(`CREATE TABLE IF NOT EXISTS searches (
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL,

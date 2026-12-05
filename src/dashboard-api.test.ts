@@ -48,3 +48,44 @@ test("an incomplete stream tells the user to check history", async () => {
     globalThis.fetch = original;
   }
 });
+
+test("a dropped stream tells the user to check history before retrying", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode('event: started\ndata: {"id":"one"}\n\n'),
+          );
+        },
+        pull(controller) {
+          controller.error(new Error("terminated"));
+        },
+      }),
+      { status: 200 },
+    );
+  try {
+    await assert.rejects(
+      startSearch(criteria, () => {}),
+      /Check history before retrying/,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("a connection failure before headers advises checking history", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("network error");
+  };
+  try {
+    await assert.rejects(
+      startSearch(criteria, () => {}),
+      /Check history before retrying/,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
