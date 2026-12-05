@@ -39,3 +39,15 @@ Migrated the local backend to Fastify and its official SSE plugin. Fastify parse
 ## Persistence review fixes
 
 Made terminal status updates conditional on a search still being running, so an uncertain completion write cannot be overwritten by a failure update. An SSE failure now tells the client to check history before retrying. Persisted running records not active in this process are reported as unknown without modifying the stored record. Added tests for both cases; all ten offline tests and TypeScript checking passed. No specialist agents were used. Active elapsed time: unknown.
+
+## React dashboard
+
+Added a local React/Vite dashboard for search criteria, user-supplied shops, shipping preference, SSE lifecycle, offer evidence and saved search history. SSE parsing uses a library and handles split events and interrupted streams. The dashboard distinguishes unverified agent claims from established facts. TypeScript, build and twelve offline tests passed; the Vite proxy reached a local backend using a temporary database. No live paid search or browser rendering test was run. No specialist agents were used. Active elapsed time: unknown.
+
+## Live search progress
+
+Switched the OpenAI request to streaming structured responses, forwarding observed web activity and optional model-generated reasoning summaries to the dashboard. Final results are still validated before persistence. Thirteen offline tests passed, including mocked provider events, SSE forwarding and split client messages; TypeScript and build checks passed. A live paid API check was not run because approval was rejected. No specialist agents were used. Active elapsed time: unknown.
+
+## Dashboard visual direction and search activity
+
+Restyled the local dashboard with a high-contrast streetwear-inspired visual direction. Search activity now shows the latest update, a compact reasoning preview, a disclosure for earlier activity and a reduced-motion-aware waiting animation. TypeScript, frontend build and all thirteen offline tests passed. Browser rendering and a live paid search were not tested. No specialist agents were used. Active elapsed time: unknown.

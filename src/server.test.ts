@@ -16,7 +16,11 @@ const payload = { model: "Gazelle", size: "EU 41⅓", country: "Netherlands" };
 
 test("streams lifecycle, saves results and rejects a foreign origin", async () => {
   const store = new SQLiteSearchStore(":memory:");
-  const app = createApp(store, async () => result);
+  const app = createApp(store, async (_request, progress) => {
+    await progress({ kind: "activity", message: "Searching the web…" });
+    await progress({ kind: "reasoning", delta: "Checking sources" });
+    return result;
+  });
   try {
     const denied = await app.inject({
       method: "POST",
@@ -37,6 +41,8 @@ test("streams lifecycle, saves results and rejects a foreign origin", async () =
     });
     assert.equal(response.statusCode, 200);
     assert.match(response.body, /event: started/);
+    assert.match(response.body, /event: progress/);
+    assert.match(response.body, /Checking sources/);
     assert.match(response.body, /event: completed/);
     assert.equal(store.list("local-development-user")[0].status, "completed");
   } finally {
