@@ -24,6 +24,8 @@ The broader lesson is that an AI recommendation can become the default direction
 
 The repository defines seven development specialist roles and a workflow for delegation and review. **Those definitions alone are not evidence of multi-agent development.** The recorded implementation and reviews so far were performed without specialist agents; the development log identifies when no agents were used. The application has a search agent, which is distinct from the agents used to develop the application.
 
+The owner observed that the application—at least the proof-of-concept version without login or authentication—was built in less than four hours. That rapid progress made the absence of multi-agent development easy to miss at the time. This duration is the owner's recollection, not an independently measured breakdown of active work, and it does not establish how a multi-agent approach would have compared.
+
 To demonstrate the project's intended development approach, a future task could deliberately use appropriately scoped development specialists—for example, implementation by one role and a separate review by another—with the owner making the final decision. Record what each agent actually did, the checks and review findings, and the limitations of that evidence. Such reviews are not organizational independence and do not guarantee correctness. There is not yet a basis to claim that multi-agent development improved speed or quality.
 
 ### Retrospective conclusion
