@@ -27,3 +27,11 @@ npm run search -- Superstar "EU 41 1/3" Netherlands --shop Zalando --shop adidas
 ```
 
 Shops are suggestions to the agent, not a guarantee of coverage. The shipping preference asks it to search for shops that deliver to the specified country; offers with uncertain eligibility may still be returned with `shipping_availability: "unconfirmed"`.
+
+## Local backend
+
+The backend uses Fastify and its official SSE plugin. Run `npm start` to start it on `127.0.0.1:3000`. It stores search history in `sneaker-search.sqlite` by default; `PORT` and `SQLITE_PATH` can be set in `.env`. The server binds to loopback and uses a fixed development identity; it is not suitable for public or multi-user access.
+
+`POST /api/searches` accepts JSON containing `model`, `size`, `country`, optional `shops`, and optional `shipsToCountry`. It streams `started`, then `completed` or `failed`, as server-sent events on the POST response. The search continues if the client disconnects. `GET /api/searches` returns up to 100 recent searches for the local identity. These endpoints are intended for a same-origin dashboard; development tooling must proxy `/api` to the backend.
+
+A search not active in this backend process is reported as `unknown` if its stored status is still `running` (for example after a restart). The database record is not changed automatically; check the history before retrying. Search failures return a generic error and may be retried by starting a new search. The backend events describe its lifecycle, not individual model web actions; actions included in completed results come from the API response.

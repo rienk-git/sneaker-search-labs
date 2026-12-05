@@ -27,3 +27,15 @@ Refined the prompt to seek several independent retailers, distinguish comparison
 ## User-selected shops and shipping preference
 
 Added repeatable shop inputs and an optional destination-shipping preference to the CLI search request, plus explicit shipping eligibility in the result. Documented corresponding future dashboard controls. The agent may still return unconfirmed shipping, and suggested shops do not guarantee coverage. TypeScript check, offline tests and Git whitespace check passed; no new live search was run. No specialist agents were used. Active elapsed time: unknown.
+
+## Local search backend
+
+Implemented a loopback-only TypeScript backend with a fixed local identity, a narrow SQLite search-history facade, and POST-response SSE events for observed start, completion and failure. Searches continue on client disconnect; process restarts can leave running records and recovery is not implemented. The dashboard and real authentication remain future work. TypeScript check passed. Five offline tests passed outside the sandbox, including SQLite ownership and an HTTP/SSE flow with a mocked search; the sandbox blocked the loopback test. No live OpenAI search or specialist agent was used. Active elapsed time: unknown.
+
+## Fastify migration
+
+Migrated the local backend to Fastify and its official SSE plugin. Fastify parses JSON bodies; tests cover UTF-8 characters split between chunks, failures, foreign origins, and completion after client disconnect. A first integration run exposed plugin initialization order; after correction, all eight offline tests passed. TypeScript and formatting checks passed. No live OpenAI search or specialist agent was used. Active elapsed time: unknown.
+
+## Persistence review fixes
+
+Made terminal status updates conditional on a search still being running, so an uncertain completion write cannot be overwritten by a failure update. An SSE failure now tells the client to check history before retrying. Persisted running records not active in this process are reported as unknown without modifying the stored record. Added tests for both cases; all ten offline tests and TypeScript checking passed. No specialist agents were used. Active elapsed time: unknown.
