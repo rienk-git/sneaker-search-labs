@@ -8,7 +8,7 @@ const fastifySSE = createRequire(import.meta.url)(
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { SearchStore, SearchResult } from "./persistence.js";
-import type { SearchRequest } from "./search.js";
+import type { SearchRequest, ProgressCallback } from "./search.js";
 
 const input = z
   .object({
@@ -20,7 +20,10 @@ const input = z
   })
   .strict();
 const userId = "local-development-user";
-type Search = (request: SearchRequest) => Promise<SearchResult>;
+type Search = (
+  request: SearchRequest,
+  onProgress: ProgressCallback,
+) => Promise<SearchResult>;
 
 export function createApp(store: SearchStore, search: Search) {
   const app = Fastify({ bodyLimit: 16_384, logger: false });
@@ -109,7 +112,9 @@ export function createApp(store: SearchStore, search: Search) {
       };
       await send("started", { id });
       try {
-        const result = await search(criteria);
+        const result = await search(criteria, async (progress) =>
+          send("progress", { id, ...progress }),
+        );
         store.finish(userId, id, "completed", result);
         await send("completed", { id, result });
       } catch {

@@ -13,8 +13,13 @@ const store = new SQLiteSearchStore(
   process.env.SQLITE_PATH ?? "sneaker-search.sqlite",
 );
 const client = new OpenAI({ maxRetries: 0 });
-const server = createApp(store, (request) =>
-  searchOffers(client, request, process.env.OPENAI_MODEL || "gpt-5.4-mini"),
+const server = createApp(store, (request, onProgress) =>
+  searchOffers(
+    client,
+    request,
+    process.env.OPENAI_MODEL || "gpt-5.4-mini",
+    onProgress,
+  ),
 );
 await server.listen({ port, host: "127.0.0.1" });
 console.log(`Local server listening on http://127.0.0.1:${port}`);
