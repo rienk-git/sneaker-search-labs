@@ -51,3 +51,11 @@ Switched the OpenAI request to streaming structured responses, forwarding observ
 ## Dashboard visual direction and search activity
 
 Restyled the local dashboard with a high-contrast streetwear-inspired visual direction. Search activity now shows the latest update, a compact reasoning preview, a disclosure for earlier activity and a reduced-motion-aware waiting animation. TypeScript, frontend build and all thirteen offline tests passed. Browser rendering and a live paid search were not tested. No specialist agents were used. Active elapsed time: unknown.
+
+## Experimental history layout
+
+Moved recent searches beneath the search form into an independently scrollable list. Selecting a history entry opens its results in a panel that swipes in from the left and scrolls into view when off-screen; reduced-motion preferences disable the animation and smooth scrolling. History selection is disabled while a search is running to avoid mixing progress and selected results. The existing API returns at most 100 records; this is a scrollable list, not paginated infinite loading. TypeScript, formatting and frontend build checks passed; browser rendering was not tested. No specialist agents were used. Active elapsed time: unknown.
+
+## GitHub Actions
+
+Added a CI workflow for dependency installation, formatting, TypeScript checking, offline tests and the frontend build on pushes and pull requests. GitHub-hosted execution remains unverified until the workflow is pushed. No specialist agents were used. Active elapsed time: unknown.

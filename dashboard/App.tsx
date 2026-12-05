@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import type { SearchRequest } from "../src/search.js";
 import type { SearchResult } from "../src/persistence.js";
 import { getHistory, startSearch, type HistoryRecord } from "./api";
@@ -122,6 +128,7 @@ export function App() {
   const [activity, setActivity] = useState<string[]>([]);
   const [reasoning, setReasoning] = useState("");
   const [error, setError] = useState("");
+  const resultsRef = useRef<HTMLElement>(null);
   const refresh = useCallback(async () => {
     try {
       setHistory(await getHistory());
@@ -370,145 +377,6 @@ export function App() {
                 APPLIES
               </div>
             </form>
-          </aside>
-          <section className="results" aria-labelledby="results-heading">
-            <div className="results-heading">
-              <div>
-                <div className="section-num">02 / THE FINDS</div>
-                <h2 id="results-heading">
-                  Your search results<span>.</span>
-                </h2>
-                <p>
-                  {current
-                    ? `${count} ${count === 1 ? "offer" : "offers"} found · ${when(current.searched_at)}`
-                    : "A little patience, a lot of possibility."}
-                </p>
-              </div>
-              <span className="results-tag">
-                {current
-                  ? `${String(count).padStart(2, "0")} FOUND`
-                  : "READY TO SEARCH"}
-              </span>
-            </div>
-            {status && (
-              <div
-                className={`status ${running ? "working" : ""}`}
-                role="status"
-              >
-                <span className="status-dot" />
-                {status}
-              </div>
-            )}
-            {error && (
-              <div className="error" role="alert">
-                {error}
-              </div>
-            )}
-            {(running || activity.length > 0 || reasoning) && (
-              <section className="activity-panel" aria-label="Search activity">
-                <div className="activity-heading">
-                  <strong>LIVE SEARCH / ACTIVITY</strong>
-                  {running && (
-                    <span
-                      className="typing-bubbles"
-                      role="img"
-                      aria-label="Search in progress"
-                    >
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                  )}
-                </div>
-                {activity.length > 0 && (
-                  <p className="latest-activity">
-                    {activity[activity.length - 1]}
-                  </p>
-                )}
-                {reasoning && (
-                  <div className="reasoning">
-                    <strong>MODEL-GENERATED REASONING SUMMARY</strong>
-                    <p className="reasoning-preview">
-                      {reasoning.length > 240
-                        ? `…${reasoning.slice(-240)}`
-                        : reasoning}
-                    </p>
-                  </div>
-                )}
-                {(activity.length > 1 || reasoning.length > 240) && (
-                  <details className="activity-details">
-                    <summary>View earlier activity</summary>
-                    {activity.slice(0, -1).map((message, index) => (
-                      <p key={index}>{message}</p>
-                    ))}
-                    {reasoning.length > 240 && (
-                      <div className="reasoning-full">
-                        <strong>FULL REASONING SUMMARY</strong>
-                        <p>{reasoning}</p>
-                      </div>
-                    )}
-                  </details>
-                )}
-              </section>
-            )}
-            {current ? (
-              <>
-                <div className="results-toolbar">
-                  <span>
-                    OFFERS <b>{String(count).padStart(2, "0")}</b>
-                  </span>
-                  <span>CHECKED {when(current.searched_at).toUpperCase()}</span>
-                </div>
-                <div className="offers">
-                  {current.offers.map((offer, i) => (
-                    <OfferCard
-                      key={`${offer.product_url}-${i}`}
-                      offer={offer}
-                    />
-                  ))}
-                </div>
-                {count === 0 && (
-                  <div className="empty compact">
-                    <p>No offers were returned for this search.</p>
-                  </div>
-                )}
-                {current.limitations.length > 0 && (
-                  <div className="limitations">
-                    <strong>GOOD TO KNOW</strong>
-                    <ul>
-                      {current.limitations.map((item, i) => (
-                        <li key={i}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <p className="disclaimer">
-                  Prices, availability and shipping are agent-reported and may
-                  change. Confirm with the retailer before buying.
-                </p>
-              </>
-            ) : (
-              !running && (
-                <div className="empty">
-                  <div className="empty-graphic">
-                    <span className="empty-cross">✳</span>
-                    <span className="empty-circle">↗</span>
-                  </div>
-                  <div className="empty-number">
-                    YOUR NEXT FIND IS OUT THERE
-                  </div>
-                  <h3>Let’s find your pair.</h3>
-                  <p>
-                    Choose your model and size, then start a search.
-                    <br />
-                    Your offers will show up here.
-                  </p>
-                  <div className="empty-bottom">
-                    A GOOD FIND IS WORTH THE SEARCH <span>✳</span>
-                  </div>
-                </div>
-              )
-            )}
             <div className="history">
               <div className="history-title">
                 <div>
@@ -540,6 +408,7 @@ export function App() {
                   <button
                     key={item.id}
                     type="button"
+                    disabled={running}
                     className={`history-item ${selected?.id === item.id ? "selected" : ""}`}
                     onClick={() => {
                       setSelected(item);
@@ -548,6 +417,22 @@ export function App() {
                       setError("");
                       setActivity([]);
                       setReasoning("");
+                      const results = resultsRef.current;
+                      if (results) {
+                        const bounds = results.getBoundingClientRect();
+                        if (
+                          bounds.top < 0 ||
+                          bounds.top >= window.innerHeight
+                        ) {
+                          const reducedMotion = window.matchMedia(
+                            "(prefers-reduced-motion: reduce)",
+                          ).matches;
+                          results.scrollIntoView({
+                            behavior: reducedMotion ? "instant" : "smooth",
+                            block: "start",
+                          });
+                        }
+                      }
                     }}
                   >
                     <span>
@@ -576,6 +461,166 @@ export function App() {
                       ? "The status of this search is unknown. Check before starting it again."
                       : "This search has no saved results."}
                 </p>
+              )}
+            </div>
+          </aside>
+          <section
+            ref={resultsRef}
+            className="results"
+            aria-labelledby="results-heading"
+          >
+            <div className="result-tab">
+              {selected
+                ? `${selected.request.model} / ${selected.request.size}`
+                : result
+                  ? `${result.request.model} / ${result.request.size}`
+                  : "SEARCH RESULTS"}
+            </div>
+            <div
+              className="result-view"
+              key={selected?.id ?? (result ? result.searched_at : "new")}
+            >
+              <div className="results-heading">
+                <div>
+                  <div className="section-num">02 / THE FINDS</div>
+                  <h2 id="results-heading">
+                    Your search results<span>.</span>
+                  </h2>
+                  <p>
+                    {current
+                      ? `${count} ${count === 1 ? "offer" : "offers"} found · ${when(current.searched_at)}`
+                      : "A little patience, a lot of possibility."}
+                  </p>
+                </div>
+                <span className="results-tag">
+                  {current
+                    ? `${String(count).padStart(2, "0")} FOUND`
+                    : "READY TO SEARCH"}
+                </span>
+              </div>
+              {status && (
+                <div
+                  className={`status ${running ? "working" : ""}`}
+                  role="status"
+                >
+                  <span className="status-dot" />
+                  {status}
+                </div>
+              )}
+              {error && (
+                <div className="error" role="alert">
+                  {error}
+                </div>
+              )}
+              {(running || activity.length > 0 || reasoning) && (
+                <section
+                  className="activity-panel"
+                  aria-label="Search activity"
+                >
+                  <div className="activity-heading">
+                    <strong>LIVE SEARCH / ACTIVITY</strong>
+                    {running && (
+                      <span
+                        className="typing-bubbles"
+                        role="img"
+                        aria-label="Search in progress"
+                      >
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    )}
+                  </div>
+                  {activity.length > 0 && (
+                    <p className="latest-activity">
+                      {activity[activity.length - 1]}
+                    </p>
+                  )}
+                  {reasoning && (
+                    <div className="reasoning">
+                      <strong>MODEL-GENERATED REASONING SUMMARY</strong>
+                      <p className="reasoning-preview">
+                        {reasoning.length > 240
+                          ? `…${reasoning.slice(-240)}`
+                          : reasoning}
+                      </p>
+                    </div>
+                  )}
+                  {(activity.length > 1 || reasoning.length > 240) && (
+                    <details className="activity-details">
+                      <summary>View earlier activity</summary>
+                      {activity.slice(0, -1).map((message, index) => (
+                        <p key={index}>{message}</p>
+                      ))}
+                      {reasoning.length > 240 && (
+                        <div className="reasoning-full">
+                          <strong>FULL REASONING SUMMARY</strong>
+                          <p>{reasoning}</p>
+                        </div>
+                      )}
+                    </details>
+                  )}
+                </section>
+              )}
+              {current ? (
+                <>
+                  <div className="results-toolbar">
+                    <span>
+                      OFFERS <b>{String(count).padStart(2, "0")}</b>
+                    </span>
+                    <span>
+                      CHECKED {when(current.searched_at).toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="offers">
+                    {current.offers.map((offer, i) => (
+                      <OfferCard
+                        key={`${offer.product_url}-${i}`}
+                        offer={offer}
+                      />
+                    ))}
+                  </div>
+                  {count === 0 && (
+                    <div className="empty compact">
+                      <p>No offers were returned for this search.</p>
+                    </div>
+                  )}
+                  {current.limitations.length > 0 && (
+                    <div className="limitations">
+                      <strong>GOOD TO KNOW</strong>
+                      <ul>
+                        {current.limitations.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <p className="disclaimer">
+                    Prices, availability and shipping are agent-reported and may
+                    change. Confirm with the retailer before buying.
+                  </p>
+                </>
+              ) : (
+                !running && (
+                  <div className="empty">
+                    <div className="empty-graphic">
+                      <span className="empty-cross">✳</span>
+                      <span className="empty-circle">↗</span>
+                    </div>
+                    <div className="empty-number">
+                      YOUR NEXT FIND IS OUT THERE
+                    </div>
+                    <h3>Let’s find your pair.</h3>
+                    <p>
+                      Choose your model and size, then start a search.
+                      <br />
+                      Your offers will show up here.
+                    </p>
+                    <div className="empty-bottom">
+                      A GOOD FIND IS WORTH THE SEARCH <span>✳</span>
+                    </div>
+                  </div>
+                )
               )}
             </div>
           </section>

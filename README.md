@@ -41,3 +41,5 @@ A search not active in this backend process is reported as `unknown` if its stor
 With dependencies installed and `OPENAI_API_KEY` in `.env`, start the backend with `npm start` in one terminal and the dashboard with `npm run dev` in another. Open `http://127.0.0.1:5173/`. The Vite development proxy expects the backend on port 3000; if you change `PORT`, also adjust the proxy target in `vite.config.ts`.
 
 Choose a model, size and country; add optional shops and a shipping preference; then run a search. The dashboard streams backend lifecycle events and shows saved history. Search results and shop counts are agent-reported and may be incomplete or incorrect. A disconnected search may continue: refresh history before retrying. `npm run build` checks the production frontend build; this project currently documents the local development setup, not a hosted deployment.
+
+GitHub Actions runs formatting, TypeScript checks, offline tests and the dashboard build on pushes and pull requests. The checks do not require an OpenAI API key or make live model requests. Keep the Node version in `.github/workflows/ci.yml` aligned with `mise.toml`.
