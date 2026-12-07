@@ -19,6 +19,8 @@ export interface SearchStore {
     result: SearchResult | null,
   ): void;
   list(userId: string): SearchRecord[];
+  remove(userId: string, id: string): boolean;
+  removeAll(userId: string, protectedIds: string[]): number;
 }
 
 export class SQLiteSearchStore implements SearchStore {
@@ -81,6 +83,25 @@ export class SQLiteSearchStore implements SearchStore {
           ? null
           : (JSON.parse(String(row.result)) as SearchResult),
     }));
+  }
+  remove(userId: string, id: string): boolean {
+    return (
+      Number(
+        this.db
+          .prepare("DELETE FROM searches WHERE user_id = ? AND id = ?")
+          .run(userId, id).changes,
+      ) > 0
+    );
+  }
+  removeAll(userId: string, protectedIds: string[]): number {
+    const condition = protectedIds.length
+      ? ` AND id NOT IN (${protectedIds.map(() => "?").join(", ")})`
+      : "";
+    return Number(
+      this.db
+        .prepare(`DELETE FROM searches WHERE user_id = ?${condition}`)
+        .run(userId, ...protectedIds).changes,
+    );
   }
   close(): void {
     this.db.close();
