@@ -105,6 +105,9 @@ function OfferCard({ offer }: { offer: Offer }) {
             rel="noreferrer"
           >
             Visit product <span>↗</span>
+            <small className="destination-host">
+              {new URL(product).hostname}
+            </small>
           </a>
         )}
       </div>
@@ -121,7 +124,7 @@ export function App() {
   const [shipping, setShipping] = useState(true);
   const [history, setHistory] = useState<HistoryRecord[]>([]);
   const [historyError, setHistoryError] = useState("");
-  const [selected, setSelected] = useState<HistoryRecord | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState("");
@@ -165,7 +168,7 @@ export function App() {
     setRunning(true);
     setError("");
     setResult(null);
-    setSelected(null);
+    setSelectedId(null);
     setStatus("Starting search…");
     setActivity([]);
     setReasoning("");
@@ -210,6 +213,7 @@ export function App() {
       await refresh();
     }
   }
+  const selected = history.find((item) => item.id === selectedId) ?? null;
   const current = result ?? selected?.result ?? null;
   const count = current?.offers.length ?? 0;
   return (
@@ -411,7 +415,7 @@ export function App() {
                     disabled={running}
                     className={`history-item ${selected?.id === item.id ? "selected" : ""}`}
                     onClick={() => {
-                      setSelected(item);
+                      setSelectedId(item.id);
                       setResult(null);
                       setStatus("");
                       setError("");
