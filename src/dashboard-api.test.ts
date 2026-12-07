@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { startSearch } from "../dashboard/api.js";
+import { clearSearches, deleteSearch, startSearch } from "../dashboard/api.js";
 
 const criteria = {
   model: "Superstar" as const,
@@ -17,7 +17,7 @@ test("parses SSE events split across response chunks", async () => {
       new ReadableStream({
         start(controller) {
           const bytes = new TextEncoder().encode(
-            'event: started\ndata: {"id":"one"}\n\nevent: progress\ndata: {"id":"one","kind":"reasoning","delta":"Checking"}\n\nevent: completed\ndata: {"id":"one","result":{"offers":[]}}\n\n',
+            'event: started\ndata: {"id":"one"}\n\nevent: progress\ndata: {"id":"one","kind":"activity","message":"Checking"}\n\nevent: completed\ndata: {"id":"one","result":{"offers":[]}}\n\n',
           );
           controller.enqueue(bytes.slice(0, 25));
           controller.enqueue(bytes.slice(25));
@@ -85,6 +85,29 @@ test("a connection failure before headers advises checking history", async () =>
       startSearch(criteria, () => {}),
       /Check history before retrying/,
     );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("history deletion sends the intended request and reports active conflicts", async () => {
+  const original = globalThis.fetch;
+  const calls: { url: string; method: string | undefined }[] = [];
+  globalThis.fetch = async (input, init) => {
+    calls.push({ url: String(input), method: init?.method });
+    if (calls.length === 1) return new Response(null, { status: 204 });
+    if (calls.length === 2) return new Response(null, { status: 409 });
+    return Response.json({ deleted: 2, active: 1 });
+  };
+  try {
+    await deleteSearch("record/one");
+    await assert.rejects(deleteSearch("running"), /still running/);
+    assert.deepEqual(await clearSearches(), { deleted: 2, active: 1 });
+    assert.deepEqual(calls, [
+      { url: "/api/searches/record%2Fone", method: "DELETE" },
+      { url: "/api/searches/running", method: "DELETE" },
+      { url: "/api/searches", method: "DELETE" },
+    ]);
   } finally {
     globalThis.fetch = original;
   }

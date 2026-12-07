@@ -7,7 +7,14 @@ import {
 } from "react";
 import type { SearchRequest } from "../src/search.js";
 import type { SearchResult } from "../src/persistence.js";
-import { getHistory, startSearch, type HistoryRecord } from "./api";
+import {
+  clearSearches,
+  deleteSearch,
+  getFeatures,
+  getHistory,
+  startSearch,
+  type HistoryRecord,
+} from "./api";
 
 type Offer = SearchResult["offers"][number];
 const money = (value: number | null, currency: string | null) =>
@@ -116,6 +123,12 @@ function OfferCard({ offer }: { offer: Offer }) {
 }
 
 export function App() {
+  const [features, setFeatures] = useState<{
+    localLlmEnabled: boolean;
+    openaiEnabled: boolean;
+  } | null>(null);
+  const [provider, setProvider] = useState<"local" | "openai">("local");
+  const [productUrl, setProductUrl] = useState("");
   const [model, setModel] = useState<SearchRequest["model"]>("Superstar");
   const [size, setSize] = useState("EU 41 1/3");
   const [country, setCountry] = useState("Netherlands");
@@ -126,9 +139,12 @@ export function App() {
   const [historyError, setHistoryError] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
+  const [resultId, setResultId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState("");
   const [activity, setActivity] = useState<string[]>([]);
+  const [thinking, setThinking] = useState(true);
   const [reasoning, setReasoning] = useState("");
   const [error, setError] = useState("");
   const resultsRef = useRef<HTMLElement>(null);
@@ -144,6 +160,16 @@ export function App() {
   }, []);
   useEffect(() => {
     void refresh();
+    void getFeatures()
+      .then((settings) => {
+        setFeatures(settings);
+        setProvider(settings.localLlmEnabled ? "local" : "openai");
+      })
+      .catch(() =>
+        setError(
+          "Could not load search settings. Check that the backend is running.",
+        ),
+      );
   }, [refresh]);
   function addShop() {
     const value = shop.trim();
@@ -168,6 +194,7 @@ export function App() {
     setRunning(true);
     setError("");
     setResult(null);
+    setResultId(null);
     setSelectedId(null);
     setStatus("Starting search…");
     setActivity([]);
@@ -180,6 +207,10 @@ export function App() {
           country: country.trim(),
           shops: searchShops,
           shipsToCountry: shipping,
+          provider,
+          ...(provider === "local"
+            ? { productUrl: productUrl.trim(), thinking }
+            : {}),
         },
         (update) => {
           if (update.event === "started") {
@@ -193,6 +224,7 @@ export function App() {
           }
           if (update.event === "completed") {
             setResult(update.result);
+            setResultId(update.id);
             setStatus("Search completed.");
           }
           if (update.event === "failed") {
@@ -213,6 +245,55 @@ export function App() {
       await refresh();
     }
   }
+  async function removeSearch(id: string) {
+    setDeleting(true);
+    try {
+      await deleteSearch(id);
+      if (selectedId === id) setSelectedId(null);
+      if (resultId === id) {
+        setResult(null);
+        setResultId(null);
+        setStatus("");
+      }
+      await refresh();
+    } catch (e) {
+      setHistoryError(
+        e instanceof Error ? e.message : "Unable to remove search.",
+      );
+      await refresh();
+      setHistoryError(
+        e instanceof Error ? e.message : "Unable to remove search.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+  async function removeAllSearches() {
+    if (
+      !window.confirm(
+        "Remove all saved searches? Running searches will be kept.",
+      )
+    )
+      return;
+    setDeleting(true);
+    try {
+      const outcome = await clearSearches();
+      setSelectedId(null);
+      if (!running) {
+        setResult(null);
+        setResultId(null);
+        setStatus("");
+      }
+      await refresh();
+      if (outcome.active) setHistoryError("Running searches were kept.");
+    } catch (e) {
+      setHistoryError(
+        e instanceof Error ? e.message : "Unable to clear history.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
   const selected = history.find((item) => item.id === selectedId) ?? null;
   const current = result ?? selected?.result ?? null;
   const count = current?.offers.length ?? 0;
@@ -229,9 +310,36 @@ export function App() {
           </span>
         </a>
         <div className="header-right">
-          <span className="live-dot" /> LOCAL WORKSPACE{" "}
-          <span className="header-line" />{" "}
-          <span className="header-mark">SS / 01</span>
+          {features && (
+            <div
+              className="provider-switch"
+              role="group"
+              aria-label="Search mode"
+            >
+              {features.localLlmEnabled && (
+                <button
+                  type="button"
+                  className={provider === "local" ? "active" : ""}
+                  aria-pressed={provider === "local"}
+                  disabled={running}
+                  onClick={() => setProvider("local")}
+                >
+                  Local model
+                </button>
+              )}
+              {features.openaiEnabled && (
+                <button
+                  type="button"
+                  className={provider === "openai" ? "active" : ""}
+                  aria-pressed={provider === "openai"}
+                  disabled={running}
+                  onClick={() => setProvider("openai")}
+                >
+                  OpenAI
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </header>
       <main id="top" className="page">
@@ -272,6 +380,13 @@ export function App() {
             </div>
             <p className="panel-subtitle">Tell us what you’re looking for.</p>
             <form onSubmit={submit}>
+              {features && (
+                <p className="field-hint">
+                  {provider === "local"
+                    ? "Analyze one supported retailer product page with Ollama. No OpenAI API calls."
+                    : "Search the web using the OpenAI API; usage charges apply."}
+                </p>
+              )}
               <div className="field-label">
                 SNEAKER MODEL <span>01</span>
               </div>
@@ -319,44 +434,86 @@ export function App() {
                   />
                 </div>
               </div>
-              <label className="field-label" htmlFor="shop">
-                PRIORITY SHOPS <span>OPTIONAL</span>
-              </label>
-              <div className="shop-input">
-                <input
-                  id="shop"
-                  value={shop}
-                  onChange={(e) => setShop(e.target.value)}
-                  maxLength={200}
-                  placeholder="Add a shop or website"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addShop();
-                    }
-                  }}
-                />
-                <button type="button" onClick={addShop} aria-label="Add shop">
-                  +
-                </button>
-              </div>
-              <div className="chips">
-                {shops.map((item) => (
-                  <span className="chip" key={item}>
-                    {item}
+              {provider === "local" ? (
+                <>
+                  <label className="check-row">
+                    <input
+                      type="checkbox"
+                      checked={thinking}
+                      disabled={running}
+                      onChange={(e) => setThinking(e.target.checked)}
+                    />
+                    <span>
+                      <b>Show model thinking</b>
+                      <small>
+                        Streams the model’s thinking; searches may take longer.
+                      </small>
+                    </span>
+                  </label>
+                  <label className="field-label" htmlFor="product-url">
+                    RETAILER PRODUCT URL <span>REQUIRED</span>
+                  </label>
+                  <input
+                    id="product-url"
+                    type="url"
+                    required
+                    value={productUrl}
+                    onChange={(e) => setProductUrl(e.target.value)}
+                    placeholder="https://www.footlocker.nl/…"
+                  />
+                  <p className="field-hint">
+                    One product page only. Availability and prices are
+                    model-reported; check the retailer.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <label className="field-label" htmlFor="shop">
+                    PRIORITY SHOPS <span>OPTIONAL</span>
+                  </label>
+                  <div className="shop-input">
+                    <input
+                      id="shop"
+                      value={shop}
+                      onChange={(e) => setShop(e.target.value)}
+                      maxLength={200}
+                      placeholder="Add a shop or website"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addShop();
+                        }
+                      }}
+                    />
                     <button
                       type="button"
-                      aria-label={`Remove ${item}`}
-                      onClick={() => setShops(shops.filter((x) => x !== item))}
+                      onClick={addShop}
+                      aria-label="Add shop"
                     >
-                      ×
+                      +
                     </button>
-                  </span>
-                ))}
-              </div>
-              <p className="field-hint">
-                We’ll prioritize these and look elsewhere too.
-              </p>
+                  </div>
+                  <div className="chips">
+                    {shops.map((item) => (
+                      <span className="chip" key={item}>
+                        {item}
+                        <button
+                          type="button"
+                          aria-label={`Remove ${item}`}
+                          onClick={() =>
+                            setShops(shops.filter((x) => x !== item))
+                          }
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <p className="field-hint">
+                    We’ll prioritize these and look elsewhere too.
+                  </p>
+                </>
+              )}
               <label className="check-row">
                 <input
                   type="checkbox"
@@ -370,15 +527,15 @@ export function App() {
               </label>
               <button
                 className="search-button"
-                disabled={running}
+                disabled={running || !features}
                 type="submit"
               >
                 <span>{running ? "Searching…" : "Find my sneakers"}</span>
                 <b>{running ? "···" : "↗"}</b>
               </button>
               <div className="under-button">
-                <span>✳</span> AI-ASSISTED SEARCH <span>·</span> API USAGE
-                APPLIES
+                <span>✳</span> AI-ASSISTED SEARCH <span>·</span>{" "}
+                {provider === "local" ? "LOCAL INFERENCE" : "API USAGE APPLIES"}
               </div>
             </form>
             <div className="history">
@@ -389,13 +546,23 @@ export function App() {
                     Recent searches<span>.</span>
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  className="refresh"
-                  onClick={() => void refresh()}
-                >
-                  Refresh ↻
-                </button>
+                <div className="history-actions">
+                  <button
+                    type="button"
+                    className="refresh"
+                    onClick={() => void refresh()}
+                  >
+                    Refresh ↻
+                  </button>
+                  <button
+                    type="button"
+                    className="refresh"
+                    disabled={deleting || history.length === 0}
+                    onClick={() => void removeAllSearches()}
+                  >
+                    Clear all
+                  </button>
+                </div>
               </div>
               {historyError && (
                 <p className="history-error" role="alert">
@@ -409,52 +576,61 @@ export function App() {
               )}
               <div className="history-list">
                 {history.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={running}
-                    className={`history-item ${selected?.id === item.id ? "selected" : ""}`}
-                    onClick={() => {
-                      setSelectedId(item.id);
-                      setResult(null);
-                      setStatus("");
-                      setError("");
-                      setActivity([]);
-                      setReasoning("");
-                      const results = resultsRef.current;
-                      if (results) {
-                        const bounds = results.getBoundingClientRect();
-                        if (
-                          bounds.top < 0 ||
-                          bounds.top >= window.innerHeight
-                        ) {
-                          const reducedMotion = window.matchMedia(
-                            "(prefers-reduced-motion: reduce)",
-                          ).matches;
-                          results.scrollIntoView({
-                            behavior: reducedMotion ? "instant" : "smooth",
-                            block: "start",
-                          });
+                  <div className="history-row" key={item.id}>
+                    <button
+                      type="button"
+                      disabled={running}
+                      className={`history-item ${selected?.id === item.id ? "selected" : ""}`}
+                      onClick={() => {
+                        setSelectedId(item.id);
+                        setResult(null);
+                        setStatus("");
+                        setError("");
+                        setActivity([]);
+                        const results = resultsRef.current;
+                        if (results) {
+                          const bounds = results.getBoundingClientRect();
+                          if (
+                            bounds.top < 0 ||
+                            bounds.top >= window.innerHeight
+                          ) {
+                            const reducedMotion = window.matchMedia(
+                              "(prefers-reduced-motion: reduce)",
+                            ).matches;
+                            results.scrollIntoView({
+                              behavior: reducedMotion ? "instant" : "smooth",
+                              block: "start",
+                            });
+                          }
                         }
-                      }
-                    }}
-                  >
-                    <span>
-                      <b>{item.request.model}</b>
-                      <small>
-                        {item.request.size} · {item.request.country}
-                      </small>
-                    </span>
-                    <span className="history-meta">
-                      <b>
-                        {item.status === "unknown"
-                          ? "STATUS UNKNOWN"
-                          : item.status.toUpperCase()}
-                      </b>
-                      <small>{when(item.createdAt)}</small>
-                    </span>
-                    <span className="arrow">↗</span>
-                  </button>
+                      }}
+                    >
+                      <span>
+                        <b>{item.request.model}</b>
+                        <small>
+                          {item.request.size} · {item.request.country}
+                        </small>
+                      </span>
+                      <span className="history-meta">
+                        <b>
+                          {item.status === "unknown"
+                            ? "STATUS UNKNOWN"
+                            : item.status.toUpperCase()}
+                        </b>
+                        <small>{when(item.createdAt)}</small>
+                      </span>
+                      <span className="arrow">↗</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="history-delete"
+                      disabled={deleting || item.status === "running"}
+                      aria-label={`Remove ${item.request.model} search from ${when(item.createdAt)}`}
+                      onClick={() => void removeSearch(item.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
                 ))}
               </div>
               {selected && !selected.result && (
@@ -516,7 +692,7 @@ export function App() {
                   {error}
                 </div>
               )}
-              {(running || activity.length > 0 || reasoning) && (
+              {running && (
                 <section
                   className="activity-panel"
                   aria-label="Search activity"
@@ -542,26 +718,24 @@ export function App() {
                   )}
                   {reasoning && (
                     <div className="reasoning">
-                      <strong>MODEL-GENERATED REASONING SUMMARY</strong>
+                      <strong>MODEL-GENERATED THINKING</strong>
                       <p className="reasoning-preview">
                         {reasoning.length > 240
                           ? `…${reasoning.slice(-240)}`
                           : reasoning}
                       </p>
+                      <details className="activity-details">
+                        <summary>View full thinking</summary>
+                        <p className="reasoning-full">{reasoning}</p>
+                      </details>
                     </div>
                   )}
-                  {(activity.length > 1 || reasoning.length > 240) && (
+                  {activity.length > 1 && (
                     <details className="activity-details">
                       <summary>View earlier activity</summary>
                       {activity.slice(0, -1).map((message, index) => (
                         <p key={index}>{message}</p>
                       ))}
-                      {reasoning.length > 240 && (
-                        <div className="reasoning-full">
-                          <strong>FULL REASONING SUMMARY</strong>
-                          <p>{reasoning}</p>
-                        </div>
-                      )}
                     </details>
                   )}
                 </section>

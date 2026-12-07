@@ -1,6 +1,8 @@
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { resultsSchema, validateResult } from "./schema.js";
+import { analyzePage, type LocalModelClient } from "./local-model.js";
+import { fetchProductPage } from "./retailer-page.js";
 
 export type SearchRequest = {
   model: "Superstar" | "Gazelle";
@@ -8,6 +10,9 @@ export type SearchRequest = {
   country: string;
   shops: string[];
   shipsToCountry: boolean;
+  provider?: "local" | "openai";
+  productUrl?: string;
+  thinking?: boolean;
 };
 export type SearchProgress =
   { kind: "activity"; message: string } | { kind: "reasoning"; delta: string };
@@ -23,7 +28,7 @@ export async function searchOffers(
     model,
     ...(model.startsWith("gpt-4.1")
       ? {}
-      : { reasoning: { effort: "low" as const, summary: "auto" as const } }),
+      : { reasoning: { effort: "low" as const } }),
     tools: [{ type: "web_search" }],
     tool_choice: "required",
     include: ["web_search_call.action.sources"],
@@ -55,8 +60,6 @@ For each offer prefer an individual product page and direct purchase URL at the 
           kind: "activity",
           message: "Searched within a source page.",
         });
-    } else if (event.type === "response.reasoning_summary_text.delta") {
-      await onProgress({ kind: "reasoning", delta: event.delta });
     }
   }
   const response = await stream.finalResponse();
@@ -91,5 +94,44 @@ For each offer prefer an individual product page and direct purchase URL at the 
         ? [{ status: item.status, ...item.action }]
         : [],
     ),
+  };
+}
+
+export async function searchLocalOffers(
+  client: LocalModelClient,
+  request: SearchRequest,
+  model: string,
+  onProgress?: ProgressCallback,
+) {
+  if (!request.productUrl) throw new Error("A product URL is required");
+  await onProgress?.({
+    kind: "activity",
+    message: "Retrieving the product page…",
+  });
+  const page = await fetchProductPage(request.productUrl);
+  await onProgress?.({
+    kind: "activity",
+    message: "Analyzing the page locally…",
+  });
+  const result = await analyzePage(client, model, request, page, onProgress);
+  return {
+    request,
+    searched_at: new Date().toISOString(),
+    offers: result.offers,
+    limitations: [
+      ...result.limitations,
+      "Results are generated from one page and are not independently verified.",
+    ],
+    metadata: {
+      model,
+      reasoning_effort: null,
+      shops_checked: [],
+      shops_checked_count: 0,
+      shops_checked_basis:
+        "One supplied page was retrieved; no shop discovery was performed.",
+    },
+    usage: undefined,
+    web_search_calls: 0,
+    web_actions: [],
   };
 }

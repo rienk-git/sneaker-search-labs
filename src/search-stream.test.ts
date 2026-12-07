@@ -10,7 +10,7 @@ const request = {
   shops: [],
   shipsToCountry: true,
 };
-test("forwards observed activity and reasoning before validated final result", async () => {
+test("forwards observed activity without model reasoning before validated final result", async () => {
   const events = [
     { type: "response.web_search_call.searching" },
     {
@@ -48,7 +48,7 @@ test("forwards observed activity and reasoning before validated final result", a
   );
   assert.deepEqual(
     progress.map((event) => event.kind),
-    ["activity", "reasoning", "activity"],
+    ["activity", "activity"],
   );
   assert.deepEqual(result.offers, []);
 });

@@ -83,3 +83,11 @@ Used separate QA, architecture and security review agents for bounded read-only 
 ## Dashboard module proxy fix
 
 Fixed the Vite API proxy matching `/api.ts` after the dashboard root moved. The proxy now targets API routes without intercepting the frontend module. Added a regression to the Vite/backend integration test; all 22 offline tests and TypeScript checking passed. No live paid search was run. No specialist agents were used. Active elapsed time: unknown.
+
+## Practical progress and search history
+
+Changed search feedback to show observed operational steps; subsequently added an optional local thinking stream, enabled by default. Added per-search and clear-all deletion with active-search protection. An implementation specialist and an independent QA specialist reviewed the history change. The offline suite passed 40 tests, including deletion and active-search cases; TypeScript and dashboard build checks passed. Browser interaction was not independently tested. Active elapsed time: unknown.
+
+## Local model experiment
+
+Added a local Ollama-backed single-page analysis path, with a dashboard provider switch and optional streamed model thinking. The owner confirmed the local model works. A Foot Locker experiment reached a retailer page after same-host redirects, but a category page was interpreted as an individual offer and its shipping evidence did not support the result. Adidas returned HTTP 403 for robots.txt; no conclusion was drawn about its cause. These observations do not establish reliable price, size or shipping extraction. Added a planned product-page crawling milestone to investigate source access, discovery and evidence quality. Architecture, security and QA specialists contributed bounded reviews during the experiment. No paid search was run as part of this documentation step. Active elapsed time: unknown.

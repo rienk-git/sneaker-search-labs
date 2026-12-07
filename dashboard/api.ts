@@ -12,6 +12,15 @@ export type SearchEvent =
   | { event: "completed"; id: string; result: SearchResult }
   | { event: "failed"; id: string; error: string };
 
+export async function getFeatures(): Promise<{
+  localLlmEnabled: boolean;
+  openaiEnabled: boolean;
+}> {
+  const response = await fetch("/api/features");
+  if (!response.ok) throw new Error("Could not load search settings");
+  return response.json();
+}
+
 export async function getHistory(): Promise<HistoryRecord[]> {
   const response = await fetch("/api/searches");
   if (!response.ok)
@@ -20,6 +29,28 @@ export async function getHistory(): Promise<HistoryRecord[]> {
     );
   const data = (await response.json()) as { searches: HistoryRecord[] };
   return data.searches;
+}
+
+export async function deleteSearch(id: string): Promise<void> {
+  const response = await fetch(`/api/searches/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  if (!response.ok)
+    throw new Error(
+      response.status === 409
+        ? "That search is still running. Refresh and try again later."
+        : "Could not remove the search. Please retry.",
+    );
+}
+
+export async function clearSearches(): Promise<{
+  deleted: number;
+  active: number;
+}> {
+  const response = await fetch("/api/searches", { method: "DELETE" });
+  if (!response.ok)
+    throw new Error("Could not clear search history. Please retry.");
+  return response.json();
 }
 
 export async function startSearch(
@@ -41,6 +72,10 @@ export async function startSearch(
       "Could not connect to the search. Check history before retrying; the search may have started.",
     );
   }
+  if (response.status === 400 && criteria.provider === "local")
+    throw new Error(
+      "Could not start local analysis. Use an HTTPS product URL from a supported retailer and check that local mode is enabled.",
+    );
   if (!response.ok || !response.body)
     throw new Error(
       "Could not start the search. Check that the backend is running and try again.",

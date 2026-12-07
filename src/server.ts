@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { SearchStore, SearchResult } from "./persistence.js";
 import type { SearchRequest, ProgressCallback } from "./search.js";
+import { validateProductUrl } from "./retailer-page.js";
 
 const input = z
   .object({
@@ -17,6 +18,9 @@ const input = z
     country: z.string().trim().min(1).max(100),
     shops: z.array(z.string().trim().min(1).max(200)).max(30).default([]),
     shipsToCountry: z.boolean().default(false),
+    provider: z.enum(["local", "openai"]).optional(),
+    productUrl: z.string().trim().min(1).max(2048).optional(),
+    thinking: z.boolean().optional(),
   })
   .strict();
 const userId = "local-development-user";
@@ -25,7 +29,11 @@ type Search = (
   onProgress: ProgressCallback,
 ) => Promise<SearchResult>;
 
-export function createApp(store: SearchStore, search: Search) {
+export function createApp(
+  store: SearchStore,
+  search: Search,
+  features = { localLlmEnabled: false, openaiEnabled: true },
+) {
   const app = Fastify({ bodyLimit: 16_384, logger: false });
   const activeSearches = new Set<string>();
   void app.register(fastifySSE);
@@ -56,6 +64,7 @@ export function createApp(store: SearchStore, search: Search) {
       console.error("Request failed");
       return reply.code(500).send({ error: "Request failed. Please retry." });
     });
+    app.get("/api/features", async () => features);
     app.get("/api/searches", async (_req, reply) => {
       try {
         return {
@@ -74,6 +83,38 @@ export function createApp(store: SearchStore, search: Search) {
           .send({ error: "Unable to load searches. Please retry." });
       }
     });
+    app.delete("/api/searches", async (_req, reply) => {
+      try {
+        return {
+          deleted: store.removeAll(userId, [...activeSearches]),
+          active: activeSearches.size,
+        };
+      } catch {
+        console.error("Unable to clear search history");
+        return reply
+          .code(500)
+          .send({ error: "Unable to clear searches. Please retry." });
+      }
+    });
+    app.delete<{ Params: { id: string } }>(
+      "/api/searches/:id",
+      async (req, reply) => {
+        if (activeSearches.has(req.params.id))
+          return reply
+            .code(409)
+            .send({ error: "Cannot remove an active search." });
+        try {
+          if (!store.remove(userId, req.params.id))
+            return reply.code(404).send({ error: "Search not found." });
+          return reply.code(204).send();
+        } catch {
+          console.error("Unable to remove search");
+          return reply
+            .code(500)
+            .send({ error: "Unable to remove search. Please retry." });
+        }
+      },
+    );
     app.post("/api/searches", { sse: "manual" }, async (req, reply) => {
       if (
         !/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] ?? "")
@@ -83,6 +124,25 @@ export function createApp(store: SearchStore, search: Search) {
       if (!parsed.success)
         return reply.code(400).send({ error: "Invalid search request" });
       const criteria = parsed.data;
+      if (criteria.provider === "local") {
+        if (!features.localLlmEnabled || !criteria.productUrl)
+          return reply.code(400).send({
+            error: "Local search is unavailable or missing a product URL",
+          });
+        try {
+          const url = validateProductUrl(criteria.productUrl);
+          url.search = "";
+          url.hash = "";
+          criteria.productUrl = url.href;
+        } catch {
+          return reply.code(400).send({ error: "Invalid product URL" });
+        }
+      } else {
+        if (!features.openaiEnabled || criteria.productUrl)
+          return reply.code(400).send({
+            error: "OpenAI search is unavailable or request is invalid",
+          });
+      }
       const id = randomUUID();
       try {
         store.create(userId, {
